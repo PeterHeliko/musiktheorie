@@ -47,9 +47,10 @@ export interface Timbre {
 export const TIMBRE: Timbre = {
   partials: [1, 0.25, 0.08],
   weight: { root: 0.35, octave: 0.55, fifth: 0.3 },
-  // Um −31 dBFS RMS, gut 10 dB unter dem Klavier; auf dem Telefon (Hochpass
-  // bei 300 Hz) je nach Grundton −28 bis −39 dBFS.
-  level: 0.054,
+  // Um −29 dBFS RMS, gut 8 dB unter dem Klavier; auf dem Telefon (Hochpass
+  // bei 300 Hz) je nach Grundton −26 bis −37 dBFS. Zuerst 2 dB leiser, das
+  // war auf dem iPhone etwas zu leise (Entscheid 2026-12-07).
+  level: 0.068,
 };
 
 /**

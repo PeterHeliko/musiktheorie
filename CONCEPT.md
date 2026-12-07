@@ -405,7 +405,7 @@ against the drone. Less gamified, more adjustable than apps like it.
   sound 1 to 4 cents flat). Not lower: a phone speaker drops almost everything under
   ~250 Hz, so a low drone is heard there only through its overtones; the first version
   (two octaves below, detuned pairs, many overtones) sounded harsh and beat on the iPhone.
-  About 10 dB under the piano. Fades in and sounds about 2 s alone before the first note;
+  About 8 dB under the piano. Fades in and sounds about 2 s alone before the first note;
   keeps sounding into the next task while the tonic stays, crossfades when it changes,
   fades out when the exercise ends or the page is hidden. «Nur zu Beginn» fades it out as
   the notes start and brings it back after checking.
