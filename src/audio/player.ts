@@ -60,6 +60,14 @@ const MAX_OVERHANG = 0.2;
 const SCHEDULE_LEAD = 0.06;
 
 /**
+ * Abgebrochen wird nicht hart, sondern in so vielen Sekunden ausgeblendet.
+ * Ein mitten in der Schwingung abgeschnittener Ton knackt; über dem Bordun
+ * (audio/drone.ts) hört man das besonders, es fehlt die Stille, in der es
+ * untergeht.
+ */
+const STOP_FADE = 0.02;
+
+/**
  * Begrenzer vor dem Lautsprecher.
  *
  * Jeder Ton für sich bleibt unter -4 dBFS, aber gleichzeitige Töne addieren
@@ -156,6 +164,8 @@ export class SamplePlayer {
   private playing: { sources: AudioBufferSourceNode[]; done: () => void } | null = null;
   /** Angeschlagene Einzeltöne (`strike`), solange sie klingen. */
   private readonly struck = new Set<AudioBufferSourceNode>();
+  /** Die Hüllkurve je Ton, damit `stop` ihn ausblenden kann. */
+  private readonly envelopes = new WeakMap<AudioBufferSourceNode, GainNode>();
 
   /**
    * Der AudioContext entsteht erst beim ersten Bedarf und darf zu diesem
@@ -426,6 +436,7 @@ export class SamplePlayer {
     source.playbackRate.value = rate;
 
     const gain = context.createGain();
+    this.envelopes.set(source, gain);
     const release = ringOut ?? releaseFor(length);
     const dampenAt = at + length + Math.min(MAX_OVERHANG, length * OVERHANG_RATIO);
 
@@ -446,27 +457,37 @@ export class SamplePlayer {
     return { source, heardUntil: Math.min(dampenAt + release, at + audible / rate) };
   }
 
-  /** Bricht ab, was gerade läuft oder geplant ist, auch angeschlagene Töne. */
+  /**
+   * Bricht ab, was gerade läuft oder geplant ist, auch angeschlagene Töne.
+   * Was schon klingt, blendet in STOP_FADE aus; was noch nicht begonnen hat,
+   * beginnt nicht mehr.
+   */
   stop(): void {
-    for (const source of this.struck) {
-      try {
-        source.stop();
-      } catch {
-        // Schon verklungen.
-      }
-    }
+    for (const source of this.struck) this.silence(source);
     this.struck.clear();
     const current = this.playing;
     if (!current) return;
     this.playing = null;
-    for (const source of current.sources) {
-      try {
-        source.stop();
-      } catch {
-        // Eine Quelle, die nie gestartet wurde, wirft — das ist hier egal.
-      }
-    }
+    for (const source of current.sources) this.silence(source);
     current.done();
+  }
+
+  private silence(source: AudioBufferSourceNode): void {
+    const envelope = this.envelopes.get(source);
+    const context = this.context;
+    try {
+      if (!envelope || !context) {
+        source.stop();
+        return;
+      }
+      const now = context.currentTime;
+      envelope.gain.cancelScheduledValues(now);
+      envelope.gain.setValueAtTime(envelope.gain.value, now);
+      envelope.gain.linearRampToValueAtTime(0, now + STOP_FADE);
+      source.stop(now + STOP_FADE);
+    } catch {
+      // Schon verklungen, oder eine Quelle, die nie gestartet wurde.
+    }
   }
 }
 

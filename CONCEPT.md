@@ -399,9 +399,13 @@ against the drone. Less gamified, more adjustable than apps like it.
 - **One note:** the tap is the answer. **Several:** each tap fills the next slot, ⌫ takes
   the last back, a full row is checked; each slot green or red, the right Stufe under a red
   one; «3 von 4 richtig».
-- **Drone sound:** synthesized, very soft and in the background: tonic one and two octaves
-  below the melody's tonic (optionally the pure fifth between), detuned oscillator pairs
-  through a gentle low-pass. Fades in and sounds about 2 s alone before the first note;
+- **Drone sound:** synthesized, very soft and in the background: on the melody's tonic and
+  an octave below (optionally the pure fifth between), one oscillator per note with only a
+  few quickly fading overtones, nothing detuned or moving, tuned to the piano samples (they
+  sound 1 to 4 cents flat). Not lower: a phone speaker drops almost everything under
+  ~250 Hz, so a low drone is heard there only through its overtones; the first version
+  (two octaves below, detuned pairs, many overtones) sounded harsh and beat on the iPhone.
+  About 10 dB under the piano. Fades in and sounds about 2 s alone before the first note;
   keeps sounding into the next task while the tonic stays, crossfades when it changes,
   fades out when the exercise ends or the page is hidden. «Nur zu Beginn» fades it out as
   the notes start and brings it back after checking.

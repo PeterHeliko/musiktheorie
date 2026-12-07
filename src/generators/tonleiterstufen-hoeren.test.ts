@@ -116,26 +116,26 @@ describe('Tonleiterstufen hören', () => {
 
   it('hält den festen Grundton und wechselt ihn sonst', () => {
     const fixed = new Set(generate({ fixedTonic: 'e' }, 50).map((question) => question.drone!.pitches.join(' ')));
-    expect([...fixed]).toEqual(['e2 e3']);
+    expect([...fixed]).toEqual(['e3 e4']);
     const changing = new Set(generate({ tonic: 'wechselnd' }).map((question) => question.drone!.pitches[0]));
     expect(changing.size).toBe(12);
   });
 
-  it('legt den Bordun eine und zwei Oktaven unter den Grundton, die Quinte dazwischen', () => {
+  it('legt den Bordun auf den Grundton und eine Oktave darunter, die Quinte dazwischen', () => {
     for (const question of generate({ tonic: 'wechselnd', droneSound: 'quinte' }, 100)) {
       const [low, fifth, high] = question.drone!.pitches.map((pitch) => midi(parsePitch(pitch)));
       expect(fifth - low).toBe(7);
       expect(high - low).toBe(12);
-      // Der Grundton der Melodie liegt zwischen g und fis¹.
-      expect(high + 12).toBeGreaterThanOrEqual(55);
-      expect(high + 12).toBeLessThanOrEqual(66);
+      // Der Grundton der Melodie liegt zwischen g und fis¹, der Bordun oben auf ihm.
+      expect(high).toBeGreaterThanOrEqual(55);
+      expect(high).toBeLessThanOrEqual(66);
       // Alle Töne bleiben in den Klaviersamples.
       for (const note of notesOf(question)) {
         expect(midi(note)).toBeGreaterThanOrEqual(36);
         expect(midi(note)).toBeLessThanOrEqual(84);
       }
     }
-    expect(generate({}, 1)[0].drone).toEqual({ pitches: ['c2', 'c3'], mode: 'durchgehend' });
+    expect(generate({}, 1)[0].drone).toEqual({ pitches: ['c3', 'c4'], mode: 'durchgehend' });
     expect(generate({ drone: 'beginn' }, 1)[0].drone!.mode).toBe('beginn');
   });
 

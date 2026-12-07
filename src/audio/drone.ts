@@ -1,17 +1,21 @@
 /**
  * Der Bordun der Übung «Tonleiterstufen hören» (Entscheide 2026-12-07).
  *
- * Angenehm, im Hintergrund, weich: ein Grundton in zwei Oktaven unter der
- * Melodie, auf Wunsch mit der Quinte dazwischen. Synthetisch, nicht aus
+ * Angenehm, im Hintergrund, weich: der Grundton der Melodie und eine Oktave
+ * darunter, auf Wunsch mit der Quinte dazwischen. Nicht tiefer: ein
+ * Telefonlautsprecher gibt unter etwa 250 Hz kaum etwas wieder, und ein
+ * tiefer Bordun bestünde dort nur noch aus seinen Obertönen. So klang der
+ * erste Versuch auf dem iPhone scharf (Entscheid 2026-12-07). Synthetisch, nicht aus
  * Samples (Entscheid 2026-12-07): er muss beliebig lange halten, und sein
  * Klang soll sich deutlich vom Klavier der Melodie abheben. Gehört wird ja
  * nicht er, sondern die Melodie gegen ihn.
  *
- * Der Klang: je Ton zwei Oszillatoren, um wenige Cent gegeneinander
- * verstimmt, sodass sie langsam schweben; ihre Obertöne nehmen sanft ab, und
- * ein Tiefpass nimmt alles Scharfe weg. Der Tiefpass atmet sehr langsam,
- * damit der Klang nicht steht wie ein Prüfton. Die Quinte ist rein gestimmt:
- * ein gehaltener Zusammenklang schwebt sonst hörbar.
+ * Der Klang (Entscheid 2026-12-07, nach dem ersten Versuch): je Ton ein
+ * einziger Oszillator mit wenigen, schnell leiser werdenden Obertönen, weich
+ * wie eine gedackte Orgelpfeife. Nichts schwebt: keine Verstimmung, kein
+ * Atmen, Oktaven genau, die Quinte rein, und gestimmt auf das Klavier (siehe
+ * PIANO_CENTS). Der erste Versuch, verstimmte Paare mit vielen Obertönen,
+ * klang zu scharf und schwebte.
  *
  * Der Ablauf:
  *  - `enter`: blendet ein, und die Melodie beginnt erst, wenn er eine Weile
@@ -28,14 +32,35 @@ import { midi, parsePitch } from '../music/theory';
 import { player } from './player';
 
 /**
- * Gesamtpegel, gemessen gegen die Klaviersamples (Chromium, offline
- * gerendert, 2026-12-07): ein Klavierton hat in seiner ersten Sekunde rund
- * −21 dBFS RMS, der Bordun um −29 dBFS, also gut 8 dB darunter. Über einem
- * Hochpass bei 300 Hz, grob wie ein Telefonlautsprecher, liegt er 13 bis
- * 17 dB unter der Melodie: der tiefe Grundton fällt dort weg. Deshalb trägt
- * die obere Oktave mehr als die untere (WEIGHT).
+ * Die Klangfarbe: Stärke der Teiltöne 1, 2, 3 …, das Gewicht je Ton und der
+ * Gesamtpegel. Der Pegel ist gegen die Klaviersamples gemessen (Chromium,
+ * offline gerendert): ein Klavierton hat in seiner ersten Sekunde rund
+ * −21 dBFS RMS, der Bordun liegt deutlich darunter. Die obere Oktave trägt,
+ * denn auf dem Telefonlautsprecher fehlt die untere fast ganz.
  */
-const LEVEL = 0.12;
+export interface Timbre {
+  partials: number[];
+  weight: { root: number; octave: number; fifth: number };
+  level: number;
+}
+
+export const TIMBRE: Timbre = {
+  partials: [1, 0.25, 0.08],
+  weight: { root: 0.35, octave: 0.55, fifth: 0.3 },
+  // Um −31 dBFS RMS, gut 10 dB unter dem Klavier; auf dem Telefon (Hochpass
+  // bei 300 Hz) je nach Grundton −28 bis −39 dBFS.
+  level: 0.054,
+};
+
+/**
+ * So viele Cent tiefer als gleichstufig klingen die Klaviersamples in der
+ * Lage des Grundtons (MIDI 55 bis 66, g bis fis¹), je Halbton ab c. Gemessen
+ * am Grundton der Samples, über zwei Zeitfenster gemittelt, auf halbe Cent
+ * gerundet (2026-12-07). Ein Bordun genau auf 440 Hz schwebte gegen den
+ * gespielten Grundton: c¹ liegt fast 4 Cent tief, das sind bei 262 Hz eine
+ * halbe Schwebung je Sekunde. Neu erzeugte Samples brauchen neue Werte.
+ */
+const PIANO_CENTS = [-4, -4.5, -1.5, -2, -1, -1, -3, -2.5, -3, -3, -3, -2.5];
 
 /** Einblenden: Zeitkonstante (s); nach gut einer Sekunde ist er da. */
 const FADE_IN = 0.4;
@@ -48,53 +73,46 @@ const BREATH = 0.5;
 /** So lange darf zwischen `release` und dem nächsten `enter` vergehen (ms). */
 const GRACE = 700;
 
-/** Verstimmung der beiden Oszillatoren je Ton, in Cent. */
-const DETUNE = [-4, 4];
-/** Obertöne: so viele, und so steil fallen sie ab (Amplitude 1/n^SLOPE). */
-const HARMONICS = 12;
-const SLOPE = 1.1;
-/** Tiefpass: Grenzfrequenz (Hz), Güte, und wie weit er langsam atmet. */
-const CUTOFF = 1300;
-const RESONANCE = 0.3;
-const BREATHING = { rate: 0.07, depth: 150 };
+/** Die Wellenform; je Kontext und Klangfarbe einmal gebaut. */
+const waves = new WeakMap<BaseAudioContext, Map<string, PeriodicWave>>();
 
-/**
- * Gewicht je Ton: die obere Oktave trägt (sie bleibt auch auf dem Telefon
- * hörbar), der tiefe Grundton gibt Fülle, die Quinte stützt.
- */
-const WEIGHT = { root: 0.38, octave: 0.48, fifth: 0.26 };
-
-/** Klangfarbe aller Oszillatoren; je Kontext einmal gebaut. */
-const waves = new WeakMap<BaseAudioContext, PeriodicWave>();
-
-function waveFor(context: BaseAudioContext): PeriodicWave {
-  let wave = waves.get(context);
+function waveFor(context: BaseAudioContext, partials: readonly number[]): PeriodicWave {
+  let byPartials = waves.get(context);
+  if (!byPartials) waves.set(context, (byPartials = new Map()));
+  const key = partials.join(' ');
+  let wave = byPartials.get(key);
   if (!wave) {
-    const real = new Float32Array(HARMONICS + 1);
-    const imag = new Float32Array(HARMONICS + 1);
-    for (let n = 1; n <= HARMONICS; n++) imag[n] = 1 / Math.pow(n, SLOPE);
-    wave = context.createPeriodicWave(real, imag);
-    waves.set(context, wave);
+    const real = new Float32Array(partials.length + 1);
+    const imag = new Float32Array(partials.length + 1);
+    partials.forEach((amplitude, index) => (imag[index + 1] = amplitude));
+    // Nicht auf 1 normiert: so bestimmen `partials` und `level` den Pegel allein.
+    wave = context.createPeriodicWave(real, imag, { disableNormalization: true });
+    byPartials.set(key, wave);
   }
   return wave;
 }
 
 /**
  * Die Frequenzen der Töne, vom tiefsten aus gerechnet: Oktaven genau
- * verdoppelt, Quinten rein (3:2). Gleichstufig wäre die Quinte zwei Cent zu
+ * verdoppelt, Quinten rein (3:2), alles so tief, wie das Klavier auf dem
+ * Grundton klingt (PIANO_CENTS). Gleichstufig wäre die Quinte zwei Cent zu
  * tief, und im Halten hörte man das als Schweben.
  */
-export function droneFrequencies(pitches: readonly string[]): { frequency: number; weight: number }[] {
+export function droneFrequencies(
+  pitches: readonly string[],
+  weight: Timbre['weight'] = TIMBRE.weight,
+): { frequency: number; weight: number }[] {
   const values = pitches.map((pitch) => midi(parsePitch(pitch)));
   const lowest = Math.min(...values);
-  const base = 440 * Math.pow(2, (lowest - 69) / 12);
+  const cents = PIANO_CENTS[((lowest % 12) + 12) % 12];
+  const base = 440 * Math.pow(2, (lowest - 69) / 12 + cents / 1200);
   return values.map((value) => {
     const above = value - lowest;
     const octaves = Math.floor(above / 12);
     const within = above % 12;
-    if (within === 7) return { frequency: base * 1.5 * Math.pow(2, octaves), weight: WEIGHT.fifth };
-    if (within !== 0) return { frequency: 440 * Math.pow(2, (value - 69) / 12), weight: WEIGHT.fifth };
-    return { frequency: base * Math.pow(2, octaves), weight: above === 0 ? WEIGHT.root : WEIGHT.octave };
+    if (within === 0) return { frequency: base * Math.pow(2, octaves), weight: above === 0 ? weight.root : weight.octave };
+    const ratio = within === 7 ? 1.5 : Math.pow(2, within / 12);
+    return { frequency: base * ratio * Math.pow(2, octaves), weight: weight.fifth };
   });
 }
 
@@ -107,41 +125,25 @@ export function startDroneVoices(
   output: AudioNode,
   pitches: readonly string[],
   at: number,
+  timbre: Timbre = TIMBRE,
 ): { fade: GainNode; sources: AudioScheduledSourceNode[] } {
   const fade = context.createGain();
   fade.gain.setValueAtTime(0, at);
-  fade.gain.setTargetAtTime(LEVEL, at, FADE_IN);
+  fade.gain.setTargetAtTime(timbre.level, at, FADE_IN);
+  fade.connect(output);
 
-  const filter = context.createBiquadFilter();
-  filter.type = 'lowpass';
-  filter.frequency.value = CUTOFF;
-  filter.Q.value = RESONANCE;
-  filter.connect(fade).connect(output);
-
-  const wave = waveFor(context);
+  const wave = waveFor(context, timbre.partials);
   const sources: AudioScheduledSourceNode[] = [];
-  for (const { frequency, weight } of droneFrequencies(pitches)) {
-    for (const cents of DETUNE) {
-      const oscillator = context.createOscillator();
-      oscillator.setPeriodicWave(wave);
-      oscillator.frequency.value = frequency;
-      oscillator.detune.value = cents;
-      const gain = context.createGain();
-      gain.gain.value = weight / DETUNE.length;
-      oscillator.connect(gain).connect(filter);
-      oscillator.start(at);
-      sources.push(oscillator);
-    }
+  for (const { frequency, weight } of droneFrequencies(pitches, timbre.weight)) {
+    const oscillator = context.createOscillator();
+    oscillator.setPeriodicWave(wave);
+    oscillator.frequency.value = frequency;
+    const gain = context.createGain();
+    gain.gain.value = weight;
+    oscillator.connect(gain).connect(fade);
+    oscillator.start(at);
+    sources.push(oscillator);
   }
-
-  const breathing = context.createOscillator();
-  breathing.frequency.value = BREATHING.rate;
-  const depth = context.createGain();
-  depth.gain.value = BREATHING.depth;
-  breathing.connect(depth).connect(filter.frequency);
-  breathing.start(at);
-  sources.push(breathing);
-
   return { fade, sources };
 }
 

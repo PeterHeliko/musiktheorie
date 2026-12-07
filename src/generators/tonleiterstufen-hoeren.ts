@@ -145,7 +145,7 @@ const TONICS: SelectOption[] = [
 /**
  * Wo der Grundton der Melodie liegt: g bis fis¹. Die Melodie geht von dort
  * höchstens eine Oktave hinauf und hinunter und bleibt so in den
- * Klaviersamples (C bis c³); der Bordun liegt eine und zwei Oktaven tiefer.
+ * Klaviersamples (C bis c³); der Bordun liegt auf ihm und eine Oktave tiefer.
  */
 const TONIC_LOWEST = 55;
 
@@ -400,13 +400,13 @@ export const tonleiterstufenHoeren: Generator<Filters> = {
       pitch: pitchKey(degreePitch(value)),
     }));
 
-    // Der Bordun: der Grundton eine und zwei Oktaven unter der Melodie, die
-    // Quinte dazwischen.
-    const low = { ...tonic, octave: tonic.octave - 2 };
+    // Der Bordun: der Grundton der Melodie und eine Oktave darunter, die
+    // Quinte dazwischen. Tiefer gäbe ihn ein Telefon nicht wieder (drone.ts).
+    const low = { ...tonic, octave: tonic.octave - 1 };
     const drone = [
       pitchKey(low),
       ...(withFifth ? [pitchKey(transposeByInterval(low, parseIntervalLabel('r5')))] : []),
-      pitchKey({ ...tonic, octave: tonic.octave - 1 }),
+      pitchKey(tonic),
     ];
 
     const preludeValue = single(values, 'prelude', 'nichts');
