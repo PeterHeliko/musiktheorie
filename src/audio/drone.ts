@@ -129,6 +129,13 @@ export function startDroneVoices(
   timbre: Timbre = TIMBRE,
 ): { fade: GainNode; sources: AudioScheduledSourceNode[] } {
   const fade = context.createGain();
+  // Stereo hinaus, wie die Klaviersamples. Firefox baut den Begrenzer neu
+  // auf, sobald sich die Zahl der Kanäle an seinem Eingang ändert, und ein
+  // frischer Begrenzer setzt aus und blendet dann ein. Mit einem Bordun in
+  // Mono riss beim ersten Klavierton alles kurz ab, und der Ton setzte weich
+  // ein (gemessen 2026-12-07).
+  fade.channelCount = 2;
+  fade.channelCountMode = 'explicit';
   fade.gain.setValueAtTime(0, at);
   fade.gain.setTargetAtTime(timbre.level, at, FADE_IN);
   fade.connect(output);
