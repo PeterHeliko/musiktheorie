@@ -10,6 +10,7 @@
 
 import { INTERVAL_OPTIONS, INTERVAL_SIZE_OPTIONS, SEMITONE_ANSWERS, resolveOptions } from '../content/options';
 import type {
+  DegreeTask,
   KeyboardTask,
   NotationTask,
   PitchSlotSolution,
@@ -706,6 +707,41 @@ function scoreKeyboard(task: KeyboardTask, answer: KeyboardAnswer | undefined): 
 }
 
 // ---------------------------------------------------------------------------
+// Tonleiterstufen
+// ---------------------------------------------------------------------------
+
+/** Die getippten Stufen, der Reihe nach (Werte aus `DegreeTask.options`). */
+export interface DegreeAnswer {
+  values: string[];
+}
+
+/**
+ * Jeder Ton zählt für sich, wie beim Melodiediktat (Entscheid 2026-12-07);
+ * ein leerer Platz ist falsch. Genannt wird die Stufe so, wie sie auf dem
+ * Knopf steht.
+ */
+function scoreDegrees(task: DegreeTask, answer: DegreeAnswer | undefined): Detail[] {
+  const given = answer?.values ?? [];
+  const label = (value: string | undefined) =>
+    value === undefined ? '—' : (task.options.find((option) => option.value === value)?.label ?? value);
+  const perNote = task.points / Math.max(1, task.accept.length);
+  const many = task.accept.length > 1;
+  return task.accept.map((value, index) => {
+    const correct = given[index] === value;
+    return {
+      id: `${task.id}_t${index + 1}`,
+      label: many ? `Ton ${index + 1}` : 'Antwort',
+      earned: correct ? perNote : 0,
+      possible: perNote,
+      studentResponse: label(given[index]),
+      correctResponse: label(value),
+      correct,
+      interactionType: 'choice' as const,
+    };
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Gesamtauswertung
 // ---------------------------------------------------------------------------
 
@@ -730,6 +766,8 @@ export function scoreTask(
     details = scoreSing(task, answer as SingAnswer | undefined);
   } else if (task.kind === 'keyboard') {
     details = scoreKeyboard(task, answer as KeyboardAnswer | undefined);
+  } else if (task.kind === 'degrees') {
+    details = scoreDegrees(task, answer as DegreeAnswer | undefined);
   } else {
     details = scoreTextTable(task, answer as TextTableAnswer | undefined);
   }

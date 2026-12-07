@@ -50,6 +50,8 @@ const WORD: Record<Grade, string> = {
  *  - Vorzeichen: jedes gesetzte grün oder rot, falsch steht der richtige Satz
  *    grün daneben.
  *  - Singen: Zielton grün im System, ein falscher Ton rot davor.
+ *  - Tonleiterstufen: jeder Platz grün oder rot, unter einem falschen die
+ *    richtige Stufe; bei einem einzigen Ton die Knöpfe wie oben.
  *
  * Auswahllisten, Diktat, Pausen und Halbtonschritte zeigen sie (noch) nicht —
  * dort bleibt sie in Worten.
@@ -60,6 +62,7 @@ export function showsSolution(task: Task): boolean {
       return task.fields.every((field) => field.buttons);
     case 'keyboard':
     case 'sing':
+    case 'degrees':
       return true;
     case 'notation':
       if (task.solution.type === 'chord') return !task.fields?.length;

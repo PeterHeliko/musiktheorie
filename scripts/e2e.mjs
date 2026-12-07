@@ -75,6 +75,7 @@ const MODES = {
   'tonleitern-notieren': 'Tonleitern notieren',
   'tonleitern-klaviatur': 'Tonleitern auf Klaviatur markieren',
   'tonleitern-hoeren': 'Tonleitern hörend erkennen',
+  'tonleiterstufen-hoeren': 'Tonleiterstufen hören',
   'tonleitern-singen': 'Tonleitern singen',
   'gehoerte-melodie-klaviatur-spielen': 'Gehörte Melodie auf Klaviatur spielen',
   'generiertes-melodiediktat': 'Generiertes Melodiediktat',
@@ -1948,6 +1949,86 @@ async function main() {
       'ohne die Oktave am Ende: Richtig',
     );
     await page.screenshot({ path: join(SHOTS, 'tonleitern-notieren-plaetze.png') });
+
+    // ------------------------------------------------- Tonleiterstufen hören
+    console.log('\nTonleiterstufen hören');
+    // Ein Ton: die Stufen 1 bis 7 in einer Reihe, Antippen ist die Antwort.
+    await page.goto(exercise('tonleiterstufen-hoeren'), { waitUntil: 'networkidle' });
+    await page.waitForSelector('.degree-grid .choice');
+    const degreeTexts = await page.locator('.degree-grid .choice').allInnerTexts();
+    const rowTops = async (p) =>
+      new Set(await p.locator('.degree-grid .choice').evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().top))));
+    check(degreeTexts.join(' ') === '1 2 3 4 5 6 7' && (await rowTops(page)).size === 1, `die Stufen 1 bis 7 in einer Reihe (${degreeTexts.join(' ')})`);
+    check((await page.locator('.task-context').innerText()) === 'C-Dur', 'über der Aufgabe steht die Tonart');
+    await page.locator('.degree-grid .choice').nth(2).click();
+    await page.waitForSelector('.verdict');
+    check(
+      (await page.locator('.degree-grid .is-right, .degree-grid .is-solution').count()) === 1,
+      'ein Antippen ist die Antwort, die richtige Stufe ist danach zu sehen',
+    );
+
+    // Drei Töne, Silben in a-Moll: ein Platz je Ton, ⌫ nimmt zurück, voll wird geprüft.
+    await page.goto(exercise('tonleiterstufen-hoeren', '?tonleiter=moll-natuerlich&fester-grundton=a&laenge=3&beschriftung=silben'), {
+      waitUntil: 'networkidle',
+    });
+    await page.waitForSelector('.degree-slot');
+    check(
+      (await page.locator('.degree-grid .choice').allInnerTexts()).join(' ') === 'La Ti Do Re Mi Fa So' &&
+        (await page.locator('.degree-slot').count()) === 3,
+      'a-Moll mit Silben: La Ti Do Re Mi Fa So, drei Plätze',
+    );
+    await page.locator('.degree-grid .choice', { hasText: /^Mi$/ }).click();
+    await page.locator('.degree-grid .choice', { hasText: /^Do$/ }).click();
+    await page.locator('.degree-undo').click();
+    const filled = await page.locator('.degree-slot-given').allInnerTexts();
+    check(filled.join('|') === 'Mi||' && (await page.locator('.verdict').count()) === 0, `⌫ nimmt den letzten Ton zurück (${filled.join('|')})`);
+    await page.locator('.degree-grid .choice', { hasText: /^La$/ }).click();
+    await page.locator('.degree-grid .choice', { hasText: /^Ti$/ }).click();
+    await page.waitForSelector('.verdict');
+    const slotMarks = await page.locator('.degree-slot.is-right, .degree-slot.is-wrong').count();
+    check(slotMarks === 3, 'sind alle Plätze voll, wird geprüft, jeder Platz grün oder rot');
+    // Nach dem Prüfen sind die Knöpfe nicht gesperrt: sie klingen.
+    check(await page.locator('.degree-grid .choice').first().isEnabled(), 'nach dem Prüfen lassen sich die Knöpfe antippen');
+
+    // Chromatisch: zwei Reihen wie eine Klaviatur, ♭3 oben zwischen 2 und 3.
+    await page.goto(exercise('tonleiterstufen-hoeren', '?tonleiter=chromatisch'), { waitUntil: 'networkidle' });
+    await page.waitForSelector('.degree-grid.is-keys');
+    const keyBox = (label) => page.locator('.degree-grid .choice', { hasText: new RegExp(`^${label}$`) }).first().boundingBox();
+    const [two, three, flatThree] = [await keyBox('2'), await keyBox('3'), await page.locator('.degree-grid .choice[aria-label="b3"]').boundingBox()];
+    check(
+      flatThree.y < two.y - 10 && flatThree.x > two.x && flatThree.x + flatThree.width < three.x + three.width,
+      'chromatisch: ♭3 oben zwischen 2 und 3',
+    );
+    await page.screenshot({ path: join(SHOTS, 'tonleiterstufen-chromatisch.png') });
+
+    // Telefon hochkant: sieben Knöpfe in einer Reihe, nichts ragt hinaus.
+    const stufenPhone = await browser.newContext({ ...devices['iPhone 13'] });
+    const stufenPage = await stufenPhone.newPage();
+    await stufenPage.goto(exercise('tonleiterstufen-hoeren', '?laenge=8&beschriftung=namen&fester-grundton=fis'), { waitUntil: 'networkidle' });
+    await stufenPage.waitForSelector('.degree-slot');
+    const phoneWidth = stufenPage.viewportSize().width;
+    const rightmost = Math.max(
+      ...(await stufenPage
+        .locator('.degree-grid .choice, .degree-slot, .degree-undo')
+        .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().right))),
+    );
+    check(
+      (await rowTops(stufenPage)).size === 1 && rightmost <= phoneWidth,
+      `Telefon: sieben Knöpfe in einer Reihe, acht Plätze und ⌫ passen (${Math.round(rightmost)} von ${phoneWidth} px)`,
+    );
+    check(
+      (await stufenPage.locator('.degree-grid .choice').allInnerTexts()).join(' ') === 'Ges As B Ces Des Es F',
+      'Tonnamen nach der Tonart: Ges-Dur mit Ces',
+    );
+    await stufenPage.screenshot({ path: join(SHOTS, 'tonleiterstufen-telefon.png') });
+    await stufenPage.goto(exercise('tonleiterstufen-hoeren', '?tonleiter=chromatisch'), { waitUntil: 'networkidle' });
+    await stufenPage.waitForSelector('.degree-grid.is-keys');
+    const keysRight = Math.max(
+      ...(await stufenPage.locator('.degree-grid .choice').evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().right))),
+    );
+    check((await rowTops(stufenPage)).size === 2 && keysRight <= phoneWidth, 'Telefon: chromatisch zwei Reihen, die passen');
+    await stufenPage.screenshot({ path: join(SHOTS, 'tonleiterstufen-telefon-chromatisch.png') });
+    await stufenPhone.close();
 
     // ------------------------------------------------- Generiertes Melodiediktat
     // D-Dur, der erste Ton a², dann g² fis² e² fis² …: die Tonart gilt beim

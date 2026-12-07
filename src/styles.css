@@ -1704,6 +1704,103 @@
   }
 }
 
+/* ---------------------------------------------------- Tonleiterstufen hören */
+
+/* DegreeTaskView.tsx. Die Knöpfe in einer Reihe, solange sie Platz hat
+   (Entscheid 2026-12-07): auf dem Telefon sieben zu gut 40 px, auf dem
+   Rechner nicht breiter als 72 px und mittig. --count = Zahl der Knöpfe. */
+.degree-grid.is-row {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(var(--count), minmax(0, 72px));
+}
+
+/* Chromatisch: zwei Reihen wie eine Klaviatur, 14 Spalten, jeder Knopf zwei
+   breit; die oberen stehen auf der Fuge zwischen den unteren. */
+.degree-grid.is-keys {
+  display: grid;
+  gap: 6px 4px;
+  grid-template-columns: repeat(14, minmax(0, 36px));
+}
+
+.degree-grid .choice {
+  min-width: 0;
+  padding: 6px 2px;
+  font-size: 1.1rem;
+}
+
+/* Ein Platz je Ton, darunter nach dem Prüfen die richtige Stufe; dahinter
+   ⌫. So breit wie ein Knopf, auf dem Telefon notfalls schmaler. */
+.degree-slots {
+  display: grid;
+  grid-template-columns: repeat(var(--count), minmax(0, 52px)) auto;
+  justify-content: center;
+  align-items: start;
+  gap: 6px;
+  margin: 4px 0 18px;
+}
+
+.degree-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.degree-slot-given {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.degree-slot.is-next .degree-slot-given {
+  border: 2px solid var(--accent);
+}
+
+.degree-slot.is-right .degree-slot-given {
+  border: 1px solid var(--good);
+  background: var(--good);
+  color: var(--ink);
+}
+
+.degree-slot.is-wrong .degree-slot-given {
+  border: 1px solid var(--bad);
+  background: var(--bad);
+  color: #fff;
+}
+
+.degree-slot-correct {
+  color: var(--good-ink);
+  font-weight: 600;
+}
+
+.degree-undo {
+  font: inherit;
+  height: 44px;
+  min-width: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.degree-undo:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 /* --------------------------------------------------------------- Klaviatur */
 
 /* PianoKeyboard.tsx: Tasten absolut gesetzt, in Prozent der Breite. Die Höhe

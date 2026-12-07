@@ -12,10 +12,16 @@
  *    es erlaubt (nach einer Nutzeraktion auf der Seite, siehe player.unlock).
  *    Sonst bleibt es beim Knopf. Bei begrenzten Wiedergaben zählt das
  *    automatische Abspielen als erste.
+ *  - Mit `drone` klingt ein Bordun darunter (audio/drone.ts): er wird vor dem
+ *    ersten Ton eingeblendet und klingt danach weiter oder, bei «nur zu
+ *    Beginn», blendet aus, sobald die Melodie beginnt. Verschwindet die
+ *    Aufgabe, verstummt er, ausser die nächste will denselben.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { AudioEvent } from '../content/audio';
+import type { DroneCue } from '../generators/types';
+import { ALONE, drone as droneSound } from './drone';
 import { player, samplesFor } from './player';
 
 /** Wie stark verlangsamt der «langsamer»-Knopf? */
@@ -27,6 +33,7 @@ export function PracticeAudioPlayer({
   maxPlays,
   allowSlow = false,
   autoplay = false,
+  drone,
 }: {
   events: AudioEvent[];
   tempo: number;
@@ -35,6 +42,8 @@ export function PracticeAudioPlayer({
   allowSlow?: boolean;
   /** Neue Aufgabe gleich abspielen, wenn der Browser es zulässt. */
   autoplay?: boolean;
+  /** Bordun unter dem Hörbeispiel. */
+  drone?: DroneCue;
 }) {
   const [playing, setPlaying] = useState(false);
   const [used, setUsed] = useState(0);
@@ -61,6 +70,7 @@ export function PracticeAudioPlayer({
     return () => {
       cancelled = true;
       player.stop();
+      droneSound.release();
     };
   }, [events]);
 
@@ -72,7 +82,14 @@ export function PracticeAudioPlayer({
       setUsed((n) => n + 1);
       setPlaying(true);
       try {
-        await player.play(events, tempo * factor);
+        // Erst der Bordun, dann, wenn er sich gesetzt hat, die Melodie.
+        let notBefore = 0;
+        if (drone) {
+          const beginning = drone.mode === 'beginn';
+          notBefore = droneSound.enter(drone.pitches, beginning ? { alone: ALONE } : {});
+          if (beginning) droneSound.leave(notBefore);
+        }
+        await player.play(events, tempo * factor, { notBefore });
       } catch (error) {
         console.warn('Wiedergabe fehlgeschlagen:', error);
         setFailed(true);
@@ -80,7 +97,7 @@ export function PracticeAudioPlayer({
         setPlaying(false);
       }
     },
-    [events, tempo, exhausted, playing],
+    [events, tempo, exhausted, playing, drone],
   );
   // Für das automatische Abspielen: immer die aktuelle Fassung von `start`.
   const startRef = useRef(start);

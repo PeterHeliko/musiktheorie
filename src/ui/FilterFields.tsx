@@ -59,6 +59,16 @@ function withPushed(filters: FilterSpec[], values: FilterValues, changed: string
 export function withShown(filters: FilterSpec[], values: FilterValues): FilterValues {
   let out = values;
   for (const filter of filters) {
+    if (filter.kind === 'multi' && filter.shownOptions) {
+      // Keine der gezeigten ausgewählt: dann alle gezeigten, sonst stünde
+      // eine leere Auswahl da.
+      const shown = filter.shownOptions(out).map((option) => option.value);
+      const current = Array.isArray(out[filter.key]) ? (out[filter.key] as string[]) : [];
+      if (shown.length === 0 || current.some((value) => shown.includes(value))) continue;
+      const wanted = new Set([...current, ...shown]);
+      out = { ...out, [filter.key]: filter.options.map((option) => option.value).filter((value) => wanted.has(value)) };
+      continue;
+    }
     if (filter.kind !== 'single' || !filter.shownOptions) continue;
     const shown = filter.shownOptions(out);
     const current = out[filter.key];
@@ -116,7 +126,7 @@ const ACCIDENTAL_GLYPHS: Record<string, { glyph: string; spoken: string; flat?: 
 };
 const ACCIDENTAL_PATTERN = /(𝄫|♭|♯|𝄪)/u;
 
-function OptionLabel({ label }: { label: string }) {
+export function OptionLabel({ label }: { label: string }) {
   const parts = label.split(ACCIDENTAL_PATTERN);
   if (parts.length === 1) return <>{label}</>;
   return (
@@ -135,7 +145,7 @@ function OptionLabel({ label }: { label: string }) {
 }
 
 /** Vorlesbare Fassung, nur wo die Beschriftung Vorzeichen enthält. */
-function spokenLabel(label: string): string | undefined {
+export function spokenLabel(label: string): string | undefined {
   if (!ACCIDENTAL_PATTERN.test(label)) return undefined;
   return label.replace(new RegExp(ACCIDENTAL_PATTERN.source, 'gu'), (symbol) => ACCIDENTAL_GLYPHS[symbol].spoken);
 }
@@ -149,9 +159,20 @@ function MultiField({
   values: FilterValues;
   set: (key: string, value: string[]) => void;
 }) {
-  const selected = (values[filter.key] as string[] | undefined) ?? [];
+  const stored = (values[filter.key] as string[] | undefined) ?? [];
+  // Gezeigt wird nur, was zu den übrigen Einstellungen passt; was sonst noch
+  // ausgewählt ist, bleibt unberührt stehen (`shownOptions`).
+  const shown = filter.shownOptions?.(values) ?? filter.options;
+  const shownValues = shown.map((option) => option.value);
+  const selected = stored.filter((value) => shownValues.includes(value));
+  const hidden = stored.filter((value) => !shownValues.includes(value));
   const minimum = filter.min ?? 1;
-  const allSelected = selected.length === filter.options.length;
+  const allSelected = selected.length === shown.length;
+  /** Die sichtbare Auswahl samt der verborgenen, in Optionsreihenfolge. */
+  const store = (visible: string[]) => {
+    const wanted = new Set([...hidden, ...visible]);
+    set(filter.key, filter.options.map((option) => option.value).filter((value) => wanted.has(value)));
+  };
 
   /** Die Auswahl nach einem Tipp auf `value`; was mit ihm zusammengehört, geht mit. */
   const toggled = (value: string) => {
@@ -165,11 +186,11 @@ function MultiField({
     const next = toggled(value);
     // Der letzte Haken bleibt: ohne erlaubten Wert kann nichts gewürfelt werden.
     if (next.length < minimum) return;
-    set(filter.key, next);
+    store(next);
   };
 
-  const rows = filter.layout === 'notes' ? noteRows(filter.options.map((option) => option.value)) : [];
-  const chips = filter.options.map((option) => {
+  const rows = filter.layout === 'notes' ? noteRows(shownValues) : [];
+  const chips = shown.map((option) => {
     const active = selected.includes(option.value);
     const locked = active && toggled(option.value).length < minimum;
     return (
@@ -201,7 +222,7 @@ function MultiField({
               type="button"
               class="link-button"
               disabled={sameValue(selected, preset.values)}
-              onClick={() => set(filter.key, preset.values)}
+              onClick={() => store(preset.values)}
             >
               {preset.label}
             </button>
@@ -212,7 +233,7 @@ function MultiField({
               type="button"
               class="link-button"
               disabled={allSelected}
-              onClick={() => set(filter.key, filter.options.map((o) => o.value))}
+              onClick={() => store(shownValues)}
             >
               alle
             </button>
@@ -220,7 +241,7 @@ function MultiField({
               type="button"
               class="link-button"
               disabled={selected.length <= minimum}
-              onClick={() => set(filter.key, selected.slice(0, minimum))}
+              onClick={() => store(selected.slice(0, minimum))}
             >
               keine
             </button>

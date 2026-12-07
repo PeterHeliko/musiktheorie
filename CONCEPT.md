@@ -336,6 +336,7 @@ Rules (decided 2026-11-24):
 | Tonleitern notieren                   | Notieren   | ✓   |
 | Tonleitern auf Klaviatur markieren    | Klaviatur  | ✓   |
 | Tonleitern hörend erkennen            | Hören      | ✓   |
+| Tonleiterstufen hören                 | Hören      | ✓   |
 | Tonleitern singen                     | Singen     | ✓ ★ |
 | Paralleltonart, Quintenzirkel         | Erkennen   |     |
 
@@ -374,6 +375,36 @@ Rules (decided 2026-11-24):
   from the upper tonic). Right is exactly that set of keys.
 - **Singen:** like Dreiklänge singen, eight notes; the solution plays the scale without a
   final cluster.
+
+**Tonleiterstufen hören** (decided 2026-12-07): the tonic sounds as a drone (Bordun), then
+1 to 8 freely drawn notes of the chosen scale; the learner taps each note's Stufe, judged
+against the drone. Less gamified, more adjustable than apps like it.
+
+- **Counting in the scale's own terms:** in a-Moll, c is 3 (not ♭3). Only «chromatisch»
+  counts from Dur, with ♭2 ♭3 ♯4 ♭6 ♭7. The upper tonic is 1 again. Melodisch Moll always
+  in its ascending form (single notes have no direction).
+- **Settings, all in the link:** Tonleiter (nine types or chromatisch), Abgefragte Stufen
+  (1–7, chromatisch all twelve; only these get buttons), Töne je Aufgabe (1–8), Grundton
+  fest (C … H) or wechselnd, Tonumfang (Grundton bis Oktave / Quinte darunter bis Quinte
+  darüber / Oktave darunter bis Oktave darüber), Bordun durchgehend or nur zu Beginn,
+  Bordun-Klang Grundton or Grundton und Quinte, Beschriftung, Vor Beginn spielen (nichts,
+  Kadenz, 1 2 3 4 5 4 3 2 1; no Kadenz for Kirchentonarten), Tempo, Wiedergaben begrenzen.
+- **Button labels:** numbers, German note names spelled by the key (B in F-Dur; ties go to
+  the flat key: Ges-Dur, Des-Dur), or movable-Do syllables as in Tonika-Do: Dur on Do, Moll
+  on La, each Kirchentonart on its own syllable (dorisch Re …); harmonisch/melodisch Moll
+  raise to Si (and Fi); chromatisch on Do with Ra Ma Fi Lo Ta.
+- **Buttons:** one row whenever possible; chromatisch two rows like a keyboard, the five
+  others between their neighbours above. Silent before checking (no trying them out);
+  after checking, each sounds over the drone.
+- **One note:** the tap is the answer. **Several:** each tap fills the next slot, ⌫ takes
+  the last back, a full row is checked; each slot green or red, the right Stufe under a red
+  one; «3 von 4 richtig».
+- **Drone sound:** synthesized, very soft and in the background: tonic one and two octaves
+  below the melody's tonic (optionally the pure fifth between), detuned oscillator pairs
+  through a gentle low-pass. Fades in and sounds about 2 s alone before the first note;
+  keeps sounding into the next task while the tonic stays, crossfades when it changes,
+  fades out when the exercise ends or the page is hidden. «Nur zu Beginn» fades it out as
+  the notes start and brings it back after checking.
 
 *Später:* Pentatonik, Blues.
 

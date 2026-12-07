@@ -76,10 +76,23 @@ export interface Question {
    * sich die Antwort hören statt lesen oder abzählen. Tonhöhen wie «c4».
    */
   afterSound?: string[];
+  /**
+   * Ein Bordun unter dem Hörbeispiel (Tonleiterstufen hören): klingt vor
+   * dem ersten Ton allein, und je nach `mode` weiter, solange die Aufgabe
+   * dasteht, oder nur zu Beginn (audio/drone.ts).
+   */
+  drone?: DroneCue;
   /** Abspiellimit; weglassen = unbegrenzt (die Übungs-Vorgabe). */
   maxPlays?: number;
   /** «langsamer»-Knopf anbieten (Diktat). */
   allowSlow?: boolean;
+}
+
+/** Ein Bordun: seine Töne («c2», «c3») und wie lange er klingt. */
+export interface DroneCue {
+  pitches: string[];
+  /** «durchgehend»: bis die Aufgabe beantwortet ist und weiter. «beginn»: nur vor dem ersten Ton. */
+  mode: 'durchgehend' | 'beginn';
 }
 
 interface FilterBase {
@@ -122,6 +135,14 @@ export type FilterSpec =
       together?: string[][];
       /** Schnellwahl unter den Knöpfen («Stammtöne», «alle») statt «alle · keine». */
       presets?: { label: string; values: string[] }[];
+      /**
+       * Nur einen Teil der Optionen zeigen, je nach den übrigen Einstellungen
+       * (Stufen 1 bis 7, chromatisch alle zwölf). Ausgewählte, die gerade
+       * nicht gezeigt werden, bleiben gespeichert und gelten wieder, sobald
+       * sie wieder dastehen. Ist keine gezeigte ausgewählt, gelten alle
+       * gezeigten (`withShown`); der Generator muss das selbst ebenso halten.
+       */
+      shownOptions?(values: FilterValues): SelectOption[];
     })
   | (FilterBase & {
       kind: 'single';

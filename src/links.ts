@@ -40,8 +40,11 @@ export const PARAM_NAMES: Record<string, string> = {
   degrees: 'stufen',
   direction: 'richtung',
   directions: 'richtung',
+  drone: 'bordun',
+  droneSound: 'bordun-klang',
   durations: 'notenwerte',
   fixedRoot: 'ueber-c1',
+  fixedTonic: 'fester-grundton',
   gaps: 'gesucht',
   genders: 'tongeschlecht',
   giveFirstNote: 'erster-ton',
@@ -51,6 +54,7 @@ export const PARAM_NAMES: Record<string, string> = {
   keys: 'tonarten',
   keyColours: 'tasten',
   kinds: 'zeichen',
+  labels: 'beschriftung',
   length: 'laenge',
   limitPlays: 'begrenzt',
   lowest: 'tiefster',
@@ -97,6 +101,8 @@ const VALUE_NAMES: Record<string, string> = {
   inv: 'umkehrung',
   pos: 'lage',
   type: 'art',
+  // Tonleiterstufen: «#» müsste im Link als %23 stehen.
+  '#4': 'kreuz4',
 };
 
 const VALUE_FROM_NAME: Record<string, string> = Object.fromEntries(

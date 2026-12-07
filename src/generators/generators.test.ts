@@ -81,6 +81,7 @@ function correctAnswerFor(task: Task): unknown {
     return { notes: [midi(parsePitch(task.reference)), midi(parsePitch(task.target))] };
   }
   if (task.kind === 'keyboard') return { keys: task.chord || task.scale || task.melody ? task.accept : [task.accept[0]] };
+  if (task.kind === 'degrees') return { values: task.accept };
   if (task.kind !== 'notation') return {};
 
   const fields = Object.fromEntries((task.fields ?? []).map((f) => [f.id, f.correct]));
@@ -142,6 +143,12 @@ function wrongAnswerFor(task: Task): unknown {
       (key) => !task.accept.includes(key) && (!task.whiteOnly || isWhiteKey(key)),
     );
     return { keys: [wrong] };
+  }
+  if (task.kind === 'degrees') {
+    // Je Ton eine andere Stufe als die richtige; gibt es nur eine, keine.
+    return {
+      values: task.accept.map((value) => task.options.find((option) => option.value !== value)?.value ?? 'falsch'),
+    };
   }
   if (task.kind !== 'notation') return {};
   const solution = (task as NotationTask).solution;

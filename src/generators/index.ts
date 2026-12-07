@@ -65,6 +65,7 @@ import { intervalleSingen } from './intervalle-singen';
 import { rhythmusNotenwerte, rhythmusPausen } from './rhythmus';
 import { tonartenHalbtonschritte, tonartenVorzeichen, tonartenZuordnen } from './tonarten';
 import { tonleiternKlaviatur, tonleiternNotieren, tonleiternSingen } from './tonleitern';
+import { tonleiterstufenHoeren } from './tonleiterstufen-hoeren';
 import {
   notenBenennen,
   notenKlaviaturSpielen,
@@ -124,6 +125,7 @@ export const GENERATORS: Generator<FilterValues>[] = [
   tonleiternNotieren,
   tonleiternKlaviatur,
   gehoerTonleitern,
+  tonleiterstufenHoeren,
   tonleiternSingen,
   melodieKlaviatur,
   melodieDiktat,

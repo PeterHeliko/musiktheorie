@@ -8,7 +8,7 @@
  *    Daumenreichweite und immer an derselben Stelle.
  *
  * Gezeichnet wird die Aufgabe von `SelectTaskView`, `NotationInput`,
- * `SingTaskView` oder `KeyboardTaskView`. Sie bekommen nur eine `Task` und wissen nichts vom Rest der
+ * `SingTaskView`, `KeyboardTaskView` oder `DegreeTaskView`. Sie bekommen nur eine `Task` und wissen nichts vom Rest der
  * Seite.
  */
 
@@ -22,8 +22,9 @@ import type { SelectTask, Task } from '../content/schema';
 import { eventsFor, tempoOf } from '../generators/index';
 import type { Question } from '../generators/types';
 import { NotationInput } from '../music/notation-input/NotationInput';
-import { answeredTones, scoreTask, type TaskResult } from '../scoring';
+import { answeredTones, scoreTask, type DegreeAnswer, type TaskResult } from '../scoring';
 import { AnswerProvider, type AnswerStore } from '../state';
+import { DegreeTaskView } from './DegreeTaskView';
 import { FeedbackDetails, Verdict, gradeOf, hasDetails } from './Feedback';
 import { KeyboardTaskView } from './KeyboardTaskView';
 import { keyboardFocused, shortcutAllowed } from './keyboard';
@@ -143,7 +144,9 @@ export function QuestionView({
    * Singansicht trägt ihn ein, sobald er feststeht.
    */
   const sung = question.task.kind === 'sing';
-  const selfChecking = single !== null || sung;
+  /** Tonleiterstufen: geprüft wird, sobald jeder Ton seine Stufe hat. */
+  const degrees = question.task.kind === 'degrees' ? question.task : null;
+  const selfChecking = single !== null || sung || degrees !== null;
 
   // Die Erklärung steht über der Aufgabe: ein- oder ausgeblendet ändert sie den
   // Platz, den ein Notenbild mit `fit` füllen darf.
@@ -221,6 +224,11 @@ export function QuestionView({
       check();
       return;
     }
+    if (degrees) {
+      const given = store.get<DegreeAnswer>(degrees.id)?.values ?? [];
+      if (given.length === degrees.accept.length) check();
+      return;
+    }
     // Der Speicher ist zu diesem Zeitpunkt schon geschrieben. Leer heisst:
     // der Knopf wurde abgewählt — das ist keine Antwort.
     const given = store.get<Record<string, string>>(question.task.id)?.[single!.id];
@@ -263,6 +271,7 @@ export function QuestionView({
                 maxPlays={question.maxPlays}
                 allowSlow={question.allowSlow}
                 autoplay
+                drone={question.drone}
               />
             )}
 
@@ -275,6 +284,8 @@ export function QuestionView({
                 <SingTaskView task={question.task} />
               ) : question.task.kind === 'keyboard' ? (
                 <KeyboardTaskView task={question.task} context={question.context} revealed={result !== null} />
+              ) : question.task.kind === 'degrees' ? (
+                <DegreeTaskView task={question.task} drone={question.drone} revealed={result !== null} />
               ) : question.task.kind === 'notation' ? (
                 <div class="question-notation">
                   {/* Bei einer Noteneingabe steht im Prompt, WAS gesucht ist — das

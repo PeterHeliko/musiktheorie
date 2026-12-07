@@ -439,7 +439,40 @@ export interface MelodyKeys {
   spelling: { step: Step; alter: number }[];
 }
 
-export type Task = SelectTask | NotationTask | TextTableTask | SingTask | KeyboardTask;
+/**
+ * Tonleiterstufen hören (Entscheide 2026-12-07): über einem Bordun erklingen
+ * ein oder mehrere Töne, getippt wird je Ton seine Stufe. Bei einem Ton ist
+ * das Antippen die Antwort; bei mehreren füllt jedes Antippen den nächsten
+ * Platz, und sind alle voll, wird geprüft. Die Antwort ist `DegreeAnswer`.
+ */
+export interface DegreeTask extends TaskBase {
+  kind: 'degrees';
+  /** Die Knöpfe, in der Reihenfolge der Leiter. */
+  options: DegreeOption[];
+  /**
+   * «row»: eine Reihe, solange sie Platz hat. «keys»: chromatisch, zwei
+   * Reihen wie eine Klaviatur, die erniedrigten und erhöhten Stufen oben
+   * zwischen den anderen (Entscheid 2026-12-07).
+   */
+  layout: 'row' | 'keys';
+  /** Die Stufen der erklungenen Töne, der Reihe nach (Werte aus `options`). */
+  accept: string[];
+  points: number;
+}
+
+export interface DegreeOption {
+  /** «1» … «7», chromatisch auch «b2», «b3», «#4», «b6», «b7». */
+  value: string;
+  /** Wie eingestellt: «3», «E», «Mi». */
+  label: string;
+  /**
+   * So klingt die Stufe nach dem Prüfen, wenn der Knopf angetippt wird: in
+   * der Lage über dem Grundton, über dem Bordun.
+   */
+  pitch: string;
+}
+
+export type Task = SelectTask | NotationTask | TextTableTask | SingTask | KeyboardTask | DegreeTask;
 
 // ---------------------------------------------------------------------------
 // Aufbau der Prüfung

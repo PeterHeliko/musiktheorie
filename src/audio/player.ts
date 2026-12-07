@@ -172,6 +172,15 @@ export class SamplePlayer {
     return this.context;
   }
 
+  /**
+   * Kontext und Ausgang für Klänge, die nicht aus Samples kommen (der Bordun,
+   * audio/drone.ts): derselbe Kontext, sonst bräuchte iOS zwei Freigaben, und
+   * derselbe Begrenzer, sonst addierten sie sich an ihm vorbei.
+   */
+  mixer(): { context: AudioContext; output: AudioNode } {
+    return { context: this.ctx(), output: this.out() };
+  }
+
   /** Alle Töne laufen durch denselben Begrenzer, sonst addierten sie sich daran vorbei. */
   private out(): AudioNode {
     if (!this.output) {
@@ -285,6 +294,7 @@ export class SamplePlayer {
     {
       finalRelease = FINAL_RELEASE,
       onStart,
+      notBefore = 0,
     }: {
       finalRelease?: number;
       /**
@@ -293,6 +303,11 @@ export class SamplePlayer {
        * Metronoms mit dem Mikrofon vergleicht.
        */
       onStart?: (at: number) => void;
+      /**
+       * Frühestens zu dieser Zeit des Kontexts beginnen: erst wenn der Bordun
+       * eingeblendet ist und eine Weile allein geklungen hat.
+       */
+      notBefore?: number;
     } = {},
   ): Promise<void> {
     this.stop();
@@ -304,7 +319,7 @@ export class SamplePlayer {
     if (context.state === 'suspended') await context.resume();
 
     const secondsPerQuarter = 60 / tempo;
-    const start = context.currentTime + SCHEDULE_LEAD;
+    const start = Math.max(context.currentTime + SCHEDULE_LEAD, notBefore);
     const sources: AudioBufferSourceNode[] = [];
     // Zu hören ist es erst nach der Ausgabeverzögerung (wo der Browser sie kennt).
     const latency = (context as AudioContext & { outputLatency?: number }).outputLatency ?? context.baseLatency ?? 0;
