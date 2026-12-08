@@ -148,6 +148,17 @@ describe('Tonleiterstufen hören', () => {
     expect(generate({}, 1)[0].melody).toHaveLength(1);
   });
 
+  it('spielt auch, was vor Beginn erklingt, im eingestellten Tempo', () => {
+    // Gleiche Aufgabe, zwei Tempi: in Schlägen gleich lang, also im Tempo.
+    const beats = (tempo: number) =>
+      generate({ prelude: 'kadenz', length: 2, tempo }, 1)[0].melody!.map((event) => event.quarters);
+    expect(beats(60)).toEqual(beats(120));
+    // Ein Akkord je Schlag, der letzte länger; dann ein Schlag Pause.
+    expect(beats(90).slice(0, 5)).toEqual([1, 1, 1, 1.5, 1]);
+    const [steps] = generate({ prelude: 'stufen', length: 1, tempo: 100 }, 1);
+    expect(steps.melody!.slice(0, 8).map((event) => event.quarters)).toEqual(Array(8).fill(0.5));
+  });
+
   it('zählt jeden Ton für sich', () => {
     const [question] = generate({ length: 3, degrees: ['1', '2', '3', '4', '5'] }, 1);
     const task = taskOf(question);

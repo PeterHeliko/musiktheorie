@@ -653,9 +653,17 @@ const LAST_QUARTERS = 2;
  * Schlägen angegeben und wird ins Tempo der Melodie umgerechnet: es bleibt so
  * schnell wie beim Singen, auch wenn die Melodie schneller oder langsamer
  * läuft.
+ *
+ * `preludeInTempo`: stattdessen im Tempo der Melodie, ein Viertel je Schlag,
+ * und die Pause davor ebenso (Tonleiterstufen hören, Entscheid 2026-12-08).
  */
-export function listeningEvents(melody: readonly Pitch[], sounds: readonly PreludeSound[] | undefined, tempo: number): AudioEvent[] {
-  const factor = tempo / 60;
+export function listeningEvents(
+  melody: readonly Pitch[],
+  sounds: readonly PreludeSound[] | undefined,
+  tempo: number,
+  { preludeInTempo = false }: { preludeInTempo?: boolean } = {},
+): AudioEvent[] {
+  const factor = preludeInTempo ? 1 : tempo / 60;
   const prelude = (sounds ?? []).map((sound) => ({ pitches: sound.pitches.map(parsePitch), quarters: sound.quarters * factor }));
   const gap = prelude.length > 0 ? [{ pitches: [], quarters: PRELUDE_GAP * factor }] : [];
   const notes = melody.map((pitch, index) => ({ pitches: [pitch], quarters: index === melody.length - 1 ? LAST_QUARTERS : 1 }));

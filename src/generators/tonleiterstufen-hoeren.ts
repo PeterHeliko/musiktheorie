@@ -440,7 +440,8 @@ export const tonleiterstufenHoeren: Generator<Filters> = {
         points: count,
       },
       audio: { id, kind: 'melody', tempo, countIn: false },
-      melody: listeningEvents(pitches, sounds, tempo),
+      // Auch was vor Beginn erklingt, folgt dem eingestellten Tempo.
+      melody: listeningEvents(pitches, sounds, tempo, { preludeInTempo: true }),
       drone: { pitches: drone, mode: droneMode },
       instruction: intro + before + task,
       hint: many

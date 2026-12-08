@@ -388,7 +388,8 @@ against the drone. Less gamified, more adjustable than apps like it.
   fest (C … H) or wechselnd, Tonumfang (Grundton bis Oktave / Quinte darunter bis Quinte
   darüber / Oktave darunter bis Oktave darüber), Bordun durchgehend or nur zu Beginn,
   Bordun-Klang Grundton or Grundton und Quinte, Beschriftung, Vor Beginn spielen (nichts,
-  Kadenz, 1 2 3 4 5 4 3 2 1; no Kadenz for Kirchentonarten), Tempo, Wiedergaben begrenzen.
+  Kadenz, 1 2 3 4 5 4 3 2 1; no Kadenz for Kirchentonarten), Tempo (also for what plays
+  before: one Kadenz chord per beat, the 1 2 3 4 5 4 3 2 1 in eighths), Wiedergaben begrenzen.
 - **Button labels:** numbers, German note names spelled by the key (B in F-Dur; ties go to
   the flat key: Ges-Dur, Des-Dur), or movable-Do syllables as in Tonika-Do: Dur on Do, Moll
   on La, each Kirchentonart on its own syllable (dorisch Re …); harmonisch/melodisch Moll
